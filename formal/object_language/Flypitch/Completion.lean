@@ -1,3 +1,9 @@
+/-
+Local modification notice, 2026. The Erdős 597 contributors adapted
+this file to the pinned Lean 4.35.0-rc3 elaborator. The changes repair
+proof elaboration and keep the existing declarations and attribution.
+-/
+
 import Flypitch.Compactness
 import Mathlib.Order.Zorn
 
@@ -21,10 +27,10 @@ variable {L : Language.{u}}
   · intro hx
     rcases hx with hx | hx
     · exact Or.inr hx
-    · exact Or.inl (by simpa using hx)
+    · exact Or.inl (Set.mem_singleton_iff.mp hx)
   · intro hx
     rcases hx with hx | hx
-    · exact Or.inr (by simpa using hx)
+    · exact Or.inr (Set.mem_singleton_iff.mpr hx)
     · exact Or.inl hx
 
 lemma inconsis_not_of_provable {T : Theory L} {f : sentence L} :

@@ -1,3 +1,9 @@
+/-
+Local modification notice, 2026. The Erdős 597 contributors adapted
+this file to the pinned Lean 4.35.0-rc3 elaborator. The changes repair
+proof elaboration and keep the existing declarations and attribution.
+-/
+
 import Flypitch.FOL.Bounded
 
 universe u
@@ -698,7 +704,7 @@ def reduct (ϕ : L →ᴸ L') (M : Structure L') : Structure L :=
   | _, _, .func _, _ => rfl
   | _, v, .app t₁ t₂, xs => by
       simp [realize_term, reduct_term_eq (ϕ := ϕ) (v := v) (t := t₁),
-        reduct_term_eq (ϕ := ϕ) (v := v) (t := t₂)]
+        reduct_term_eq (ϕ := ϕ) (v := v) (t := t₂)] <;> rfl
 
 theorem reduct_formula_iff (ϕ : L →ᴸ L') {M : Structure L'} : {l : Nat} →
     (v : Nat → M) → (f : preformula L l) → (xs : dvector M l) →
@@ -951,7 +957,7 @@ lemma reflect_formula_lift_at (ϕ : L →ᴸ L') [has_decidable_range ϕ]
         _ = lift_formula_at (reflect_formula ϕ (apps_rel (preformula.rel R) ts) m') n m := by
               rw [reflect_formula_apps_rel_pos (ϕ := ϕ) hR ts m']
     · rw [reflect_formula_apps_rel_neg (ϕ := ϕ) hR ts m']
-      simpa [lift_formula_at_apps_rel, lift_formula_at] using
+      simpa [lift_formula_at_apps_rel, lift_formula_at, Bot.bot] using
         reflect_formula_apps_rel_neg (ϕ := ϕ) hR (ts.map fun t => t ↑' n # m) (m' + n)
   · intro f₁ f₂ ih₁ ih₂ m m' h
     simp [lift_formula_at, ih₁ h, ih₂ h]
@@ -1052,7 +1058,7 @@ lemma reflect_term_subst (ϕ : L →ᴸ L') [has_decidable_range ϕ]
         reflect_term ϕ (subst_term (apps (preterm.func f) ts) s n) (m + n) =
             apps (preterm.func (Classical.choose hf))
               ((ts.map fun x => subst_term x s n).map fun x => reflect_term ϕ x (m + n)) := by
-              simpa [subst_term_apps] using
+              simpa [subst_term_apps, subst_term] using
                 reflect_term_apps_pos (ϕ := ϕ) hf (ts.map fun x => subst_term x s n) (m + n)
         _ = apps (preterm.func (Classical.choose hf))
             (ts.map fun x =>
@@ -1080,7 +1086,7 @@ lemma reflect_term_subst (ϕ : L →ᴸ L') [has_decidable_range ϕ]
         omega
       calc
         reflect_term ϕ (subst_term (apps (preterm.func f) ts) s n) (m + n) = &(m + n) := by
-          simpa [subst_term_apps] using
+          simpa [subst_term_apps, subst_term] using
             reflect_term_apps_neg (ϕ := ϕ) hf (ts.map fun x => subst_term x s n) (m + n)
         _ = subst_term (&(m + n + 1) : term L) (reflect_term ϕ s m) n := by
           symm
@@ -1133,7 +1139,7 @@ lemma reflect_formula_subst (ϕ : L →ᴸ L') [has_decidable_range ϕ]
             (reflect_term ϕ t m) n := by
               rw [reflect_formula_apps_rel_pos (ϕ := ϕ) hR ts (m + n + 1)]
     · rw [reflect_formula_apps_rel_neg (ϕ := ϕ) hR ts (m + n + 1)]
-      simpa [subst_formula_apps_rel, subst_formula] using
+      simpa [subst_formula_apps_rel, subst_formula, Bot.bot] using
         reflect_formula_apps_rel_neg (ϕ := ϕ) hR (ts.map fun x => subst_term x t n) (m + n)
   · intro f₁ f₂ ih₁ ih₂ t n m
     simp [subst_formula, ih₁ t n m, ih₂ t n m]
@@ -1151,12 +1157,14 @@ noncomputable def reflect_prf_gen (ϕ : L →ᴸ L') [has_decidable_range ϕ]
     (hϕ : is_injective ϕ) {Γ : Set (formula L')} {f : formula L'} (m : Nat)
     (h : Γ ⊢ f) :
     (Set.image (fun g : formula L' => reflect_formula ϕ g m) Γ) ⊢ reflect_formula ϕ f m := by
+  have hbot (k : Nat) : reflect_formula ϕ (⊥ : formula L') k = (⊥ : formula L) := rfl
   induction h generalizing m with
   | axm hmem =>
       exact prf.axm (Set.mem_image_of_mem _ hmem)
   | impI h ih =>
+      rw [reflect_formula_imp]
       refine prf.impI ?_
-      simpa [Set.image_insert_eq] using ih (m := m)
+      simpa only [Set.image_insert_eq] using ih (m := m)
   | impE A hImp hA ihImp ihA =>
       exact prf.impE (reflect_formula ϕ A m) (ihImp (m := m)) (ihA (m := m))
   | falsumE h ih =>
@@ -1164,7 +1172,7 @@ noncomputable def reflect_prf_gen (ϕ : L →ᴸ L') [has_decidable_range ϕ]
       have h' :
           insert (∼(reflect_formula ϕ A m))
             (Set.image (fun g : formula L' => reflect_formula ϕ g m) G) ⊢ (⊥ : formula L) := by
-        simpa [Set.image_insert_eq, fol.not] using ih (m := m)
+        simpa only [Set.image_insert_eq, fol.not, reflect_formula_imp, hbot] using ih (m := m)
       exact prf.falsumE h'
   | allI h ih =>
       rename_i G A
@@ -1212,14 +1220,14 @@ noncomputable def reflect_prf (ϕ : L →ᴸ L') [has_decidable_range ϕ]
     · intro hx
       rcases hx with ⟨y, ⟨z, hz, rfl⟩, hxy⟩
       refine ⟨z, hz, ?_⟩
-      simpa [lift_formula1] using
+      simpa [lift_formula1, lift_formula] using
         (reflect_formula_on_formula (ϕ := ϕ) hϕ 0 z).symm.trans hxy
     · intro hx
       rcases hx with ⟨z, hz, rfl⟩
       refine ⟨on_formula ϕ z, ⟨z, hz, rfl⟩, ?_⟩
-      simpa [lift_formula1] using reflect_formula_on_formula (ϕ := ϕ) hϕ 0 z
+      simpa [lift_formula1, lift_formula] using reflect_formula_on_formula (ϕ := ϕ) hϕ 0 z
   have hf : reflect_formula ϕ (on_formula ϕ f) 0 = lift_formula1 f := by
-    simpa [lift_formula1] using reflect_formula_on_formula (ϕ := ϕ) hϕ 0 f
+    simpa [lift_formula1, lift_formula] using reflect_formula_on_formula (ϕ := ϕ) hϕ 0 f
   have h'' : lift_formula1 '' Γ ⊢ lift_formula1 f := by
     exact cast (by rw [hset, hf]) h'
   exact reflect_prf_lift1 h''
@@ -1331,7 +1339,8 @@ noncomputable def sgeneralize_constant {T : Theory L} (c : L.constants)
     {f : bounded_formula L 1} (hf : (Sum.inl ⟨0, c⟩ : L.symbols) ∉ symbols_in_formula f.fst)
     (H : T ⊢ boundedFormulaSubstSentence f (bd_const c)) : T ⊢ bd_all f := by
   simpa [sprf, boundedFormulaSubstSentence, bd_all] using
-    (generalize_constant (Γ := Theory.fst T) c hΓ hf (by simpa [sprf, boundedFormulaSubstSentence] using H))
+    (generalize_constant (Γ := Theory.fst T) c hΓ hf
+      (by simpa [sprf, boundedFormulaSubstSentence, bd_const, bd_func] using H))
 
 end Lhom
 

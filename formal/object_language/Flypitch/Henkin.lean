@@ -1,6 +1,14 @@
+/-
+Local modification notice, 2026. The Erdős 597 contributors adapted
+this file to the pinned Lean 4.35.0-rc3 elaborator. The changes repair
+proof elaboration and keep the existing declarations and attribution.
+-/
+
 import Flypitch.Colimit
 import Flypitch.Completion
 import Flypitch.LanguageExtension
+
+set_option backward.isDefEq.respectTransparency false
 
 universe u v
 
@@ -203,11 +211,11 @@ lemma chainMaps_inj (L : Language.{u}) :
   | x, 0, h => by
       have hx : x = 0 := Nat.eq_zero_of_le_zero h
       subst hx
-      refine ⟨?_, ?_⟩ <;> intro n a b hab <;> simpa [chainMaps] using hab
+      refine ⟨?_, ?_⟩ <;> intro n a b hab <;> simpa [chainMaps] using! hab
   | x, y + 1, h => by
       by_cases hxy : x = y + 1
       · subst hxy
-        refine ⟨?_, ?_⟩ <;> intro n a b hab <;> simpa [chainMaps] using hab
+        refine ⟨?_, ?_⟩ <;> intro n a b hab <;> simpa [chainMaps] using! hab
       · have hxy' : x ≤ y := Nat.lt_succ_iff.mp (lt_of_le_of_ne h hxy)
         have ih := chainMaps_inj L x y hxy'
         refine ⟨?_, ?_⟩
@@ -319,7 +327,7 @@ def coconeOfTermLInfty {L : Language.{u}} (l : Nat) : cocone (termChain (L := L)
   calc
     Lhom.on_term (canonicalMap (L := L) i) t =
       Lhom.on_term (canonicalMap (L := L) j ∘ᴸ chainMaps L i j h) t := by
-        simpa [coconeOfLInfty, canonicalMap, languageChain] using hmap
+        simpa [coconeOfLInfty, canonicalMap, languageChain] using! hmap
     _ = Lhom.on_term (canonicalMap (L := L) j) (Lhom.on_term (chainMaps L i j h) t) := by
         simp
 
@@ -331,7 +339,7 @@ def coconeOfFormulaLInfty {L : Language.{u}} (l : Nat) : cocone (formulaChain (L
   calc
     Lhom.on_formula (canonicalMap (L := L) i) f =
       Lhom.on_formula (canonicalMap (L := L) j ∘ᴸ chainMaps L i j h) f := by
-        simpa [coconeOfLInfty, canonicalMap, languageChain] using hmap
+        simpa [coconeOfLInfty, canonicalMap, languageChain] using! hmap
     _ = Lhom.on_formula (canonicalMap (L := L) j) (Lhom.on_formula (chainMaps L i j h) f) := by
         simp
 
@@ -344,7 +352,7 @@ def coconeOfBoundedTermLInfty {L : Language.{u}} (n l : Nat) :
   calc
     Lhom.on_bounded_term (canonicalMap (L := L) i) t =
       Lhom.on_bounded_term (canonicalMap (L := L) j ∘ᴸ chainMaps L i j h) t := by
-        simpa [coconeOfLInfty, canonicalMap, languageChain] using hmap
+        simpa [coconeOfLInfty, canonicalMap, languageChain] using! hmap
     _ = Lhom.on_bounded_term (canonicalMap (L := L) j) (Lhom.on_bounded_term (chainMaps L i j h) t) := by
         simp
 
@@ -357,7 +365,7 @@ def coconeOfBoundedFormulaLInfty {L : Language.{u}} (n l : Nat) :
   calc
     Lhom.on_bounded_formula (canonicalMap (L := L) i) f =
       Lhom.on_bounded_formula (canonicalMap (L := L) j ∘ᴸ chainMaps L i j h) f := by
-        simpa [coconeOfLInfty, canonicalMap, languageChain] using hmap
+        simpa [coconeOfLInfty, canonicalMap, languageChain] using! hmap
     _ = Lhom.on_bounded_formula (canonicalMap (L := L) j) (Lhom.on_bounded_formula (chainMaps L i j h) f) := by
         simp
 
@@ -400,7 +408,7 @@ private theorem termComparison_surjective {L : Language.{u}} :
       change (chainObjects L i).functions l at x
       refine ⟨canonical_map (F := termChain (L := L) l) i (preterm.func x), ?_⟩
       have hx' : (canonicalMap (L := L) i).on_function x = f := by
-        simpa [canonicalMap, canonical_map_language] using hx
+        simpa [canonicalMap, canonical_map_language] using! hx
       simp [termComparison, coconeOfTermLInfty, hx']
   | l, .app t₁ t₂ => by
       rcases termComparison_surjective t₁ with ⟨u₁, hu₁⟩
@@ -524,7 +532,7 @@ private theorem formulaComparison_surjective {L : Language.{u}} :
       change (chainObjects L i).relations l at x
       refine ⟨canonical_map (F := formulaChain (L := L) l) i (preformula.rel x), ?_⟩
       have hx' : (canonicalMap (L := L) i).on_relation x = R := by
-        simpa [canonicalMap, canonical_map_language] using hx
+        simpa [canonicalMap, canonical_map_language] using! hx
       simp [formulaComparison, coconeOfFormulaLInfty, hx']
   | l, .apprel f t => by
       rcases formulaComparison_surjective f with ⟨u₁, hu₁⟩
@@ -661,7 +669,7 @@ private theorem boundedTermComparison_surjective {L : Language.{u}} :
       change (chainObjects L i).functions l at x
       refine ⟨canonical_map (F := boundedTermChain (L := L) n l) i (bd_func x), ?_⟩
       have hx' : (canonicalMap (L := L) i).on_function x = f := by
-        simpa [canonicalMap, canonical_map_language] using hx
+        simpa [canonicalMap, canonical_map_language] using! hx
       apply Subtype.ext
       simp [boundedTermComparison, coconeOfBoundedTermLInfty, bd_func, hx']
   | n, l, ⟨.app t s, hts⟩ => by
@@ -827,7 +835,7 @@ private theorem boundedFormulaComparison_surjective {L : Language.{u}} :
       change (chainObjects L i).relations l at x
       refine ⟨canonical_map (F := boundedFormulaChain (L := L) n l) i (bd_rel x), ?_⟩
       have hx' : (canonicalMap (L := L) i).on_relation x = R := by
-        simpa [canonicalMap, canonical_map_language] using hx
+        simpa [canonicalMap, canonical_map_language] using! hx
       apply Subtype.ext
       simp [boundedFormulaComparison, coconeOfBoundedFormulaLInfty, bd_rel, hx']
   | n, l, ⟨.apprel f t, hft⟩ => by
@@ -1087,7 +1095,7 @@ lemma henkinWitnessSentence_eq_witProperty {L : Language.{u}} (f : bounded_formu
             (bd_ex (Lhom.on_bounded_formula (inclusion (L := L)) f))).fst
           (bd_const (L := languageStep L) (n := 0) (wit' f)).fst 0 =
         (bd_ex (Lhom.on_bounded_formula (inclusion (L := L)) f)).fst := by
-    simpa [bounded_preformula.cast1_fst] using
+    simpa [bounded_preformula.cast1_fst] using!
       subst_sentence_irrel
         (bd_ex (Lhom.on_bounded_formula (inclusion (L := L)) f))
         ((bd_const (L := languageStep L) (n := 0) (wit' f)).fst)
@@ -1138,7 +1146,7 @@ noncomputable def provable_henkinWitnessBody {L : Language.{u}} {T : Theory L}
       exact prf.axm (by simp [Γ'])
     have hEq :
         subst_formula (bounded_preformula.cast1 (bd_ex f)).fst (&0 : term L) 0 = (bd_ex f : formula L) := by
-      simpa [bounded_preformula.cast1_fst] using subst_sentence_irrel (bd_ex f) (&0 : term L)
+      simpa [bounded_preformula.cast1_fst] using! subst_sentence_irrel (bd_ex f) (&0 : term L)
     exact cast
       (congrArg
         (fun A : formula L =>
@@ -1181,7 +1189,7 @@ lemma wit_not_mem_symbols_witProperty_of_ne {L : Language.{u}} {ψ ψ' : bounded
         have hsTerm' :
             (Sum.inl ⟨0, wit' ψ⟩ : (languageStep L).symbols) ∈
               ({Sum.inl ⟨0, wit' ψ'⟩} : Set (languageStep L).symbols) := by
-          simpa [bd_const, bd_func] using hsTerm
+          exact hsTerm
         exact Set.mem_singleton_iff.mp hsTerm'
       have hwit : wit' ψ = wit' ψ' := by
         have hpairs :
@@ -1202,7 +1210,7 @@ lemma wit_not_mem_symbols_henkinWitnessBody {L : Language.{u}} (ψ : bounded_for
   · have hsEx :
           (Sum.inl ⟨0, wit' ψ⟩ : (languageStep L).symbols) ∈
             symbols_in_formula ((bd_ex (Lhom.on_bounded_formula (inclusion (L := L)) ψ)).fst) := by
-        simpa [bounded_preformula.cast1_fst] using hs
+        simpa [bounded_preformula.cast1_fst] using! hs
     have hs' :
         (Sum.inl ⟨0, wit' ψ⟩ : (languageStep L).symbols) ∈
           symbols_in_formula (Lhom.on_bounded_formula (inclusion (L := L)) ψ).fst := by
@@ -1219,14 +1227,14 @@ private theorem is_consistent_insert_instance_of_exists {L : Language.{u}} {T : 
   intro hBad
   have hNotInst' : T ⊢' ∼(Lhom.boundedFormulaSubstSentence f (bd_const c)) := simpI' hBad
   have hNotInst : T ⊢ Lhom.boundedFormulaSubstSentence (bd_not f) (bd_const c) := by
-    simpa [Lhom.boundedFormulaSubstSentence, bd_not, bd_imp, bd_falsum, sentence.not] using
+    simpa [Lhom.boundedFormulaSubstSentence, bd_not, bd_imp, bd_falsum, sentence.not] using!
       (Classical.choice hNotInst' : T ⊢ ∼(Lhom.boundedFormulaSubstSentence f (bd_const c)))
   have hfNot : (Sum.inl ⟨0, c⟩ : L.symbols) ∉ symbols_in_formula (bd_not f).fst := by
     simpa [bd_not, bd_imp, bd_falsum] using hf
   have hAllNot : T ⊢ bd_all (bd_not f) :=
     Lhom.sgeneralize_constant c hΓ hfNot hNotInst
   have hExNot : T ⊢' ∼(bd_all (bd_not f)) := by
-    simpa [bd_ex, bd_not] using (sprovable_of_sprf hex)
+    simpa [bd_ex, bd_not] using! (sprovable_of_sprf hex)
   exact hT (snot_and_self'' ⟨hAllNot⟩ hExNot)
 
 theorem is_consistent_henkinTheoryStep {L : Language.{u}} {T : Theory L}
@@ -1336,7 +1344,7 @@ theorem is_consistent_henkinTheoryStep {L : Language.{u}} {T : Theory L}
                 change x ∈ ((insert (henkinWitnessSentence (L := L) f) s : Finset (sentence (languageStep L))) :
                   Set (sentence (languageStep L)))
                 simp [hx])
-      simpa [hEq] using hInsert
+      simpa [hEq] using! hInsert
   intro hBad
   rcases theory_proof_compactness hBad with ⟨Γ, hΓ, hsub⟩
   let Γw : Finset (sentence (languageStep L)) := Γ.filter fun x => decide (x ∉ Tbase)
@@ -1443,7 +1451,7 @@ lemma inIotaOfInStep {L : Language.{u}} {T : Theory L} (i : Nat)
       rw [hq]
       rw [hrep]
       exact hf'
-    simpa [boundedFormulaComparison', boundedFormulaComparison, coconeOfBoundedFormulaPrimeLInfty] using hcmp
+    simpa [boundedFormulaComparison', boundedFormulaComparison, coconeOfBoundedFormulaPrimeLInfty] using! hcmp
   have hsucc : chainMaps L i (i + 1) (by simp) = inclusion (L := chainObjects L i) := by
     have hself : chainMaps L i i (Nat.le_refl i) = Lhom.id (chainObjects L i) := by
       induction i with
@@ -1466,7 +1474,7 @@ lemma inIotaOfInStep {L : Language.{u}} {T : Theory L} (i : Nat)
         Lhom.on_bounded_formula
             ((canonicalMap (L := L) (i + 1)) ∘ᴸ (chainMaps L i (i + 1) (Nat.le_succ i))) f'' =
           Lhom.on_bounded_formula (canonicalMap (L := L) i) f'' := by
-      simpa [canonicalMap, coconeOfLInfty, languageChain, Lhom.comp] using
+      simpa [canonicalMap, coconeOfLInfty, languageChain, Lhom.comp] using!
         congrArg
           (fun ϕ => @Lhom.on_bounded_formula _ _ ϕ 1 0 f'')
           ((coconeOfLInfty (L := L)).h_compat (Nat.le_succ i)).symm
@@ -1518,7 +1526,7 @@ lemma inIotaOfInStep {L : Language.{u}} {T : Theory L} (i : Nat)
             (wit' f'')) =
         witProperty (L := LInfty L) f c := by
     apply Subtype.ext
-    simpa [witProperty] using And.intro hex hsub
+    simpa [witProperty] using! And.intro hex hsub
   have hiota :
       Lhom.on_sentence (canonicalMap (L := L) (i + 1))
           (witProperty
@@ -1576,7 +1584,7 @@ lemma iotaInclusionOfLe {L : Language.{u}} {T : Theory L} :
                 (f : formula (chainObjects L i))) := by
                   simp [Lhom.on_sentence_fst, Lhom.on_formula_comp, Lhom.comp]
           _ = (canonicalMap (L := L) i).on_formula (f : formula (chainObjects L i)) := by
-                simpa [coconeOfLInfty, canonicalMap, languageChain] using
+                simpa [coconeOfLInfty, canonicalMap, languageChain] using!
                   congrArg
                     (fun ϕ => @Lhom.on_formula _ _ ϕ 0 (f : formula (chainObjects L i)))
                     ((coconeOfLInfty (L := L)).h_compat h).symm
@@ -1707,7 +1715,7 @@ theorem find_counterexample_of_henkin {L : Language.{u}} {T : Theory L}
         insert (∼(f : formula L))
             (insert (lift_formula1 ((bd_ex (bd_not f) : sentence L) : formula L) ⟹ ⊥)
               (lift_formula1 '' Theory.fst T)) ⊢ (bd_not f).fst := by
-      simpa [bd_not_fst] using (axm1 : insert (∼(f : formula L))
+      simpa [bd_not_fst] using! (axm1 : insert (∼(f : formula L))
         (insert (lift_formula1 ((bd_ex (bd_not f) : sentence L) : formula L) ⟹ ⊥)
           (lift_formula1 '' Theory.fst T)) ⊢ ∼(f : formula L))
     exact hs.symm ▸ hax
@@ -1719,9 +1727,9 @@ theorem find_counterexample_of_henkin {L : Language.{u}} {T : Theory L}
         T ⊢' ((bd_ex (bd_not f) : sentence L) ⟹
           Lhom.boundedFormulaSubstSentence (bd_not f)
             (bd_const (L := L) (n := 0) (C (bd_not f)))) := by
-      simpa [witProperty, Lhom.boundedFormulaSubstSentence] using hWitness
+      simpa [witProperty, Lhom.boundedFormulaSubstSentence] using! hWitness
     exact simpE' (bd_ex (bd_not f)) hWitness' hExNotAll
-  simpa [Lhom.boundedFormulaSubstSentence, bd_not_fst, sentence.not] using hInst
+  simpa [Lhom.boundedFormulaSubstSentence, bd_not_fst, sentence.not] using! hInst
 
 /-- Closed terms are identified when the theory proves them equal. -/
 def term_rel {L : Language.{u}} (T : Theory L) (t₁ t₂ : closed_term L) : Prop :=
@@ -1770,7 +1778,7 @@ noncomputable def equal_preterms_app {L : Language.{u}} {T : Set (formula L)} {l
     simpa using (lift_term1_subst_term (t := t') (s := s))
   have ht'' : (t' ↑ 1)[s' // 0] = t' := by
     simpa using (lift_term1_subst_term (t := t') (s := s'))
-  simpa only [subst_term_apps, ht', ht'', map_subst_lift_cancel_cons] using h
+  simpa only [subst_term_apps, ht', ht'', map_subst_lift_cancel_cons] using! h
 
 /-- Every partially applied term is pointwise equal to itself. -/
 @[refl] def equal_preterms_refl {L : Language.{u}} (T : Set (formula L)) {l : Nat}
@@ -1969,7 +1977,7 @@ lemma realize_closed_preterm_term_model_aux {L : Language.{u}} {T : Theory L} :
       cases ht
   | func f =>
       intro ht ts
-      simpa [realize_bounded_term, bd_apps] using
+      simpa [realize_bounded_term, bd_apps] using!
         (term_model_fun_mk (T := T) (t := bd_func f) (ts := ts))
   | app t₁ t₂ ih₁ ih₂ =>
       intro ht ts
@@ -1977,7 +1985,7 @@ lemma realize_closed_preterm_term_model_aux {L : Language.{u}} {T : Theory L} :
       have h₁ := ih₁ ht.1 (dvector.cons (bd_apps ⟨t₂, ht.2⟩ dvector.nil) ts)
       simp [term_mk] at h₁ h₂
       rw [h₂.symm] at h₁
-      simpa [realize_bounded_term, bd_apps] using h₁
+      simpa [realize_bounded_term, bd_apps] using! h₁
 
 /-- Realizing a closed preterm in the term model matches the canonical quotient class. -/
 lemma realize_closed_preterm_term_model {L : Language.{u}} {T : Theory L} {l : Nat}
@@ -2196,17 +2204,17 @@ theorem term_model_ssatisfied_iff {L : Language.{u}} {T : Theory L}
             · intro hEq
               have hEq' : term_mk (T := T) t₁' = term_mk (T := T) t₂' := by
                 simpa [t₁', t₂', realize_bounded_formula, realize_closed_term_term_model] using hEq
-              simpa [t₁', t₂'] using (Quotient.exact hEq' : term_rel T t₁' t₂')
+              simpa [t₁', t₂'] using! (Quotient.exact hEq' : term_rel T t₁' t₂')
         | rel R =>
             intro hf₀ ts hn₀
-            simpa [bd_apps_rel, realize_bounded_formula, term_model, term_model_rel'] using
+            simpa [bd_apps_rel, realize_bounded_formula, term_model, term_model_rel'] using!
               (term_model_rel_mk (T := T) (f := bd_rel (L := L) (n := 0) R) (ts := ts)).symm
         | apprel f₁ t ih₁ =>
             intro hf₀ ts hn₀
             let t' : closed_term L := ⟨t, hf₀.2⟩
             have hn₁ : count_quantifiers f₁ < n := by
               simpa using hn₀
-            simpa [t', bd_apps_rel, realize_bounded_formula, realize_closed_term_term_model] using
+            simpa [t', bd_apps_rel, realize_bounded_formula, realize_closed_term_term_model] using!
               (ih₁ hf₀.1 (dvector.cons t' ts) hn₁)
         | imp f₁ f₂ ih₁ ih₂ =>
             intro hf₀ ts hn₀
@@ -2225,7 +2233,7 @@ theorem term_model_ssatisfied_iff {L : Language.{u}} {T : Theory L}
               intro h₁
               have hp₁ : T ⊢' (⟨f₁, hf₀.1⟩ : sentence L) := ih₁'.mpr h₁
               have hp₂ : T ⊢' (⟨f₂, hf₀.2⟩ : sentence L) := by
-                exact simpE' (⟨f₁, hf₀.1⟩ : sentence L) (by simpa using h) hp₁
+                exact simpE' (⟨f₁, hf₀.1⟩ : sentence L) (by simpa using! h) hp₁
               exact ih₂'.mp hp₂
             · intro hSem
               have hSem' :
@@ -2233,7 +2241,7 @@ theorem term_model_ssatisfied_iff {L : Language.{u}} {T : Theory L}
                     realize_bounded_formula (dvector.nil : dvector (term_model T) 0) ⟨f₂, hf₀.2⟩
                       dvector.nil := by
                 simpa [realize_bounded_formula] using hSem
-              simpa using
+              simpa using!
                 impI_of_is_complete hComplete (fun h₁ => ih₂'.mpr (hSem' (ih₁'.mp h₁)))
         | all f₁ ih₁ =>
             intro hf₀ ts hn₀
@@ -2252,9 +2260,9 @@ theorem term_model_ssatisfied_iff {L : Language.{u}} {T : Theory L}
               | succ n' =>
                   have hSub :
                       T ⊢' bd_apps_rel (substmax_bounded_formula f' t) dvector.nil := by
-                    simpa [f', bd_apps_rel, substmax_eq_subst0_formula] using
+                    simpa [f', bd_apps_rel, substmax_eq_subst0_formula] using!
                       (allE₂' (Γ := Theory.fst T) (A := f₁) (t := t.fst)
-                        (by simpa [bd_apps_rel] using h))
+                        (by simpa [bd_apps_rel] using! h))
                   have hnSub : count_quantifiers (substmax_bounded_formula f' t).fst < n' := by
                     simpa [f', count_quantifiers_subst_formula] using Nat.lt_of_succ_lt_succ hn₀
                   have hSubReal :=
